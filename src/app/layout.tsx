@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Source_Serif_4 } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
+import { PageTransition } from "@/components/PageTransition";
 import { PortfolioChat } from "@/components/PortfolioChat";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {children}
         {/* Lives in the layout so a loaded model survives page changes. */}
         <PortfolioChat />
+        <PageTransition />
       </body>
     </html>
   );
