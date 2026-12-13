@@ -87,7 +87,7 @@ stack: ["Go", "gRPC", "Redis"]
 highlight: "One concrete metric or outcome"
 year: 2026
 status: "Completed"           # Active | Completed | Research | Archived
-featured: false               # true shows it on the homepage (the first four)
+featured: false               # true shows it on the homepage (the first two)
 order: 2                      # optional, lower sorts first
 repoUrl: "https://github.com/Archit512/my-project"   # optional fallback
 liveUrl: "https://example.com"                        # optional

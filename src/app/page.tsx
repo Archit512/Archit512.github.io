@@ -24,7 +24,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 export default async function HomePage() {
   const { projects } = await loadProjects();
-  const featured = projects.filter((p) => p.featured).slice(0, 4);
+  const featured = projects.filter((p) => p.featured).slice(0, 2);
   const hasBeyond = profile.beyond.text !== "" || profile.beyond.photos.length > 0;
 
   const nav = [
