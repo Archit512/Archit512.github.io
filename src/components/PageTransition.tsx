@@ -5,9 +5,9 @@ import { useEffect, useRef } from "react";
 
 /**
  * Cube-flip page transition, used for these moves only:
- *   home ⇄ all projects, and all projects ⇄ one project.
- * A grid of diagonal cubes appears over the page and flips from the centre
- * outwards, from the old page colour to the new one. The route changes while
+ *   home ⇄ all projects, all projects ⇄ one project, and home ⇄ one project.
+ * A grid of diagonal cubes appears over the page and flips outwards from a
+ * point: the screen centre, or the clicked card / link for home ⇄ project. The route changes while
  * the cubes are covering the screen.
  * The back of each cube is a window onto the real new page, so its content
  * appears on the cubes as they turn.
@@ -55,11 +55,9 @@ const FACES = [
   { ids: [3, 7, 4, 0], n: [-1, 0, 0], kind: "side" },
 ] as const;
 
-function buildTiles(w: number, h: number, size: number): Tile[] {
-  const tiles: Tile[] = [];
+function buildTiles(w: number, h: number, size: number, ox: number, oy: number) {
+  const raw: (Omit<Tile, "phase"> & { dist: number })[] = [];
   const reach = Math.ceil(Math.hypot(w, h) / size) + 2;
-  const maxDist = Math.hypot(w / 2, h / 2);
-  const minDist = size * SQ;
   for (let j = -reach; j <= reach; j++) {
     for (let i = -reach; i <= reach; i++) {
       const u = (i + 0.5) * size;
@@ -67,15 +65,24 @@ function buildTiles(w: number, h: number, size: number): Tile[] {
       const x = w / 2 + (u - v) * SQ;
       const y = h / 2 + (u + v) * SQ;
       if (x < -size || x > w + size || y < -size || y > h + size) continue;
-      tiles.push({
-        x,
-        y,
-        phase: clamp((Math.hypot(x - w / 2, y - h / 2) - minDist) / (maxDist - minDist)),
-        seed: Math.sin(i * 12.9898 + j * 78.233),
-      });
+      raw.push({ x, y, seed: Math.sin(i * 12.9898 + j * 78.233), dist: Math.hypot(x - ox, y - oy) });
     }
   }
-  return tiles;
+  // The tile nearest the origin is phase 0, the farthest is phase 1.
+  let minDist = Infinity;
+  let maxDist = 0;
+  for (const t of raw) {
+    minDist = Math.min(minDist, t.dist);
+    maxDist = Math.max(maxDist, t.dist);
+  }
+  const span = Math.max(1, maxDist - minDist);
+  const tiles: Tile[] = raw.map((t) => ({
+    x: t.x,
+    y: t.y,
+    seed: t.seed,
+    phase: clamp((t.dist - minDist) / span),
+  }));
+  return { tiles, minDist, maxDist };
 }
 
 function diamond(t: Tile, size: number): Pt[] {
@@ -111,7 +118,7 @@ export function PageTransition() {
     if (!canvas) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    function play(to: string, href: string) {
+    function play(to: string, href: string, origin?: Pt) {
       const el = canvasRef.current;
       const ctx = el?.getContext("2d");
       if (!el || !ctx) {
@@ -133,12 +140,14 @@ export function PageTransition() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const size = Math.max(64, Math.min(110, Math.min(w, h) / 7));
+      const ox = origin ? Math.min(Math.max(origin[0], 0), w) : w / 2;
+      const oy = origin ? Math.min(Math.max(origin[1], 0), h) : h / 2;
+      const { tiles, minDist, maxDist } = buildTiles(w, h, size, ox, oy);
       const scene: Scene = {
-        w, h, size, cfg, fromColor, toColor,
+        w, h, size, cfg, fromColor, toColor, ox, oy, minDist, maxDist,
         depth: size * 0.35,
         focal: Math.max(w, 700) * 0.85,
       };
-      const tiles = buildTiles(w, h, size);
       let navigated = false;
       const start = performance.now();
 
@@ -201,10 +210,17 @@ export function PageTransition() {
         (isList(from) && isProject(to)) ||
         (isList(from) && isHome(to)) ||
         (isProject(from) && isList(to));
-      if (!wanted) return;
+      const viaPoint = (isHome(from) && isProject(to)) || (isProject(from) && isHome(to));
+      if (!wanted && !viaPoint) return;
       e.preventDefault();
       e.stopPropagation();
-      play(to, url.pathname + url.search + url.hash);
+      let origin: Pt | undefined;
+      if (viaPoint) {
+        // Start the flip at the clicked card or link (also right for keyboard use).
+        const r = a.getBoundingClientRect();
+        origin = [r.left + r.width / 2, r.top + r.height / 2];
+      }
+      play(to, url.pathname + url.search + url.hash, origin);
     }
 
     document.addEventListener("click", onClick, true);
@@ -230,17 +246,20 @@ type Scene = {
   cfg: Config;
   fromColor: string;
   toColor: string;
+  /** Where the flip starts, and the distances of the nearest/farthest tile from it. */
+  ox: number;
+  oy: number;
+  minDist: number;
+  maxDist: number;
 };
 
 /** Soft neon halo that travels outward with the flip. */
 function energyWave(ctx: CanvasRenderingContext2D, s: Scene, phase: number, strength: number) {
   if (strength <= 0) return;
-  const { w, h, size } = s;
-  const minR = size * SQ;
-  const maxR = Math.hypot(w / 2, h / 2);
-  const radius = minR + (maxR - minR) * clamp(phase);
+  const { w, h, size, ox, oy } = s;
+  const radius = s.minDist + (s.maxDist - s.minDist) * clamp(phase);
   const width = Math.max(40, size * 0.7);
-  const grad = ctx.createRadialGradient(w / 2, h / 2, Math.max(0, radius - width), w / 2, h / 2, radius + width);
+  const grad = ctx.createRadialGradient(ox, oy, Math.max(0, radius - width), ox, oy, radius + width);
   grad.addColorStop(0, "rgba(68,255,158,0)");
   grad.addColorStop(0.28, `rgba(68,255,158,${0.035 * strength})`);
   grad.addColorStop(0.5, `rgba(101,234,170,${0.19 * strength})`);
@@ -253,14 +272,14 @@ function energyWave(ctx: CanvasRenderingContext2D, s: Scene, phase: number, stre
 }
 
 function drawCubes(ctx: CanvasRenderingContext2D, tiles: Tile[], g: number, s: Scene) {
-  const { w, h, size, depth, focal, cfg } = s;
+  const { w, h, size, depth, focal, cfg, ox, oy } = s;
   const polys: { p: Pt[]; z: number; fill: string; kind: string; glow: number; emit: number }[] = [];
 
   ctx.fillStyle = BACKDROP;
   ctx.fillRect(0, 0, w, h);
 
   for (const tile of tiles) {
-    // Centre tiles start first; edge tiles follow.
+    // Tiles nearest the origin start first; the rest follow outward.
     const local = (g - tile.phase * cfg.delay) / (1 - cfg.delay);
     const f = clamp(local);
     const rot = ease((f - cfg.rotFrom) / cfg.rotSpan);
@@ -292,7 +311,7 @@ function drawCubes(ctx: CanvasRenderingContext2D, tiles: Tile[], g: number, s: S
       const q = rotate(x, y, z);
       const X = tx + q[0], Y = ty + q[1], Z = tz + q[2];
       const k = focal / (focal - Z);
-      return { x: X, y: Y, z: Z, p: [w / 2 + (X - w / 2) * k, h / 2 + (Y - h / 2) * k] as Pt };
+      return { x: X, y: Y, z: Z, p: [ox + (X - ox) * k, oy + (Y - oy) * k] as Pt };
     });
 
     for (const face of FACES) {
@@ -301,7 +320,7 @@ function drawCubes(ctx: CanvasRenderingContext2D, tiles: Tile[], g: number, s: S
       const mx = v.reduce((a, o) => a + o.x, 0) / 4;
       const my = v.reduce((a, o) => a + o.y, 0) / 4;
       const mz = v.reduce((a, o) => a + o.z, 0) / 4;
-      if (n[0] * (w / 2 - mx) + n[1] * (h / 2 - my) + n[2] * (focal - mz) <= 0) continue;
+      if (n[0] * (ox - mx) + n[1] * (oy - my) + n[2] * (focal - mz) <= 0) continue;
       polys.push({
         p: v.map((o) => o.p),
         z: mz,
