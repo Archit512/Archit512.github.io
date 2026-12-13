@@ -6,7 +6,7 @@ export const siteConfig = {
   portfolioTopic: process.env.GITHUB_PORTFOLIO_TOPIC || "portfolio",
   githubUrl: "https://github.com/Archit512",
   linkedinUrl: "https://www.linkedin.com/in/archit-goyal-b27598374",
-  email: "archit.g2006@gmail.com",
-  emailHref: "mailto:archit.g2006@gmail.com",
+  email: "Archit.g2006@gmail.com",
+  emailHref: "mailto:Archit.g2006@gmail.com",
   resumeUrl: "/resume.pdf",
 } as const;

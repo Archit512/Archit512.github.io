@@ -1,18 +1,16 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import type { MLCEngine } from "@mlc-ai/web-llm";
 import { LoaderCircle, MessageCircle, Send, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { OPEN_CHAT_EVENT } from "@/lib/chatEvents";
 import { streamOnlineAnswer } from "@/lib/chatStream";
-import { buildSystemPrompt, retrieveFor, type KnowledgeDoc, type Passage } from "@/lib/rag";
+import { retrieveFor, type KnowledgeDoc, type Passage } from "@/lib/rag";
 import { withBasePath } from "@/lib/utils";
 
 /** Set at build time. Without it the chat only shows matching passages. */
 const API_URL = process.env.NEXT_PUBLIC_CHAT_API_URL ?? "";
-const LOCAL_MODEL = "Llama-3.2-1B-Instruct-q4f16_1-MLC";
 const MAX_QUESTION = 300;
 const SUGGESTIONS = ["Where does Archit study?", "Any internship experience?", "What has Archit built with drones?"];
 
@@ -25,8 +23,6 @@ interface Message {
   sources?: { title: string; url: string }[];
 }
 
-type LocalState = "off" | "loading" | "ready";
-
 function sourcesOf(passages: Passage[]) {
   const unique = new Map(passages.map((p) => [p.url, { title: p.title, url: p.url }]));
   return Array.from(unique.values()).slice(0, 3);
@@ -34,14 +30,10 @@ function sourcesOf(passages: Passage[]) {
 
 export function PortfolioChat() {
   const [open, setOpen] = useState(false);
-  const [privateMode, setPrivateMode] = useState(false);
-  const [localState, setLocalState] = useState<LocalState>("off");
-  const [progress, setProgress] = useState("");
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const engineRef = useRef<MLCEngine | null>(null);
   const docsRef = useRef<Promise<KnowledgeDoc[]> | null>(null);
   const nextId = useRef(0);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -69,29 +61,6 @@ export function PortfolioChat() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [messages]);
-
-  useEffect(() => () => void engineRef.current?.unload(), []);
-
-  async function loadLocalModel() {
-    setNotice("");
-    if (!("gpu" in navigator)) {
-      setNotice("Private mode needs WebGPU, which this browser does not offer.");
-      return;
-    }
-    setLocalState("loading");
-    setProgress("Starting…");
-    try {
-      const { CreateMLCEngine } = await import("@mlc-ai/web-llm");
-      engineRef.current = await CreateMLCEngine(LOCAL_MODEL, {
-        initProgressCallback: (report) => setProgress(report.text),
-      });
-      setLocalState("ready");
-    } catch (error) {
-      console.error(error);
-      setLocalState("off");
-      setNotice("The on-device model could not load on this device.");
-    }
-  }
 
   async function ask(text: string) {
     const prompt = text.trim();
@@ -125,25 +94,7 @@ export function PortfolioChat() {
       const docs = await loadDocs();
       passages = retrieveFor(docs, prompt, history);
 
-      const engine = engineRef.current;
-      if (privateMode && engine) {
-        const stream = await engine.chat.completions.create({
-          messages: [
-            { role: "system", content: buildSystemPrompt(docs, passages) },
-            ...history,
-            { role: "user", content: prompt },
-          ],
-          stream: true,
-          temperature: 0.2,
-          max_tokens: 300,
-        });
-        for await (const chunk of stream) {
-          const delta = chunk.choices[0]?.delta.content;
-          if (delta) append(delta);
-        }
-      } else if (!privateMode && API_URL) {
-        await streamOnlineAnswer(API_URL, { question: prompt, history }, append);
-      }
+      if (API_URL) await streamOnlineAnswer(API_URL, { question: prompt, history }, append);
     } catch (error) {
       console.error(error);
       setNotice(error instanceof Error ? error.message : "Something went wrong.");
@@ -169,12 +120,9 @@ export function PortfolioChat() {
     void ask(question);
   }
 
-  const needsModel = privateMode && localState !== "ready";
-  const about = privateMode
-    ? "Private mode: answers are generated on your device."
-    : API_URL
-      ? "Questions are sent to an AI model on Cloudflare. Answers can be wrong."
-      : "Finds matching passages on this site.";
+  const about = API_URL
+    ? "Questions are sent to an AI model on Cloudflare. Answers can be wrong."
+    : "Finds matching passages on this site.";
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -197,19 +145,6 @@ export function PortfolioChat() {
               <Dialog.Description className="mt-1 text-xs leading-relaxed text-fg-muted">
                 {about}
               </Dialog.Description>
-              <label className="mt-2 flex items-center gap-2 text-xs text-fg-2">
-                <input
-                  type="checkbox"
-                  checked={privateMode}
-                  disabled={busy || localState === "loading"}
-                  onChange={(event) => {
-                    setPrivateMode(event.target.checked);
-                    setNotice("");
-                  }}
-                  className="accent-[var(--accent)]"
-                />
-                Private mode (runs on this device)
-              </label>
             </div>
             <Dialog.Close
               aria-label="Close chat"
@@ -220,30 +155,7 @@ export function PortfolioChat() {
           </header>
 
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
-            {needsModel && (
-              <section className="rounded-lg border border-strong bg-elevated p-3 text-sm text-fg">
-                <p>
-                  This downloads a small model (several hundred MB) once and runs it in your browser. It
-                  needs WebGPU, and its answers are weaker than the online ones.
-                </p>
-                {localState === "loading" ? (
-                  <p className="mt-3 flex items-center gap-2 text-xs text-fg-2" role="status">
-                    <LoaderCircle className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
-                    {progress}
-                  </p>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => void loadLocalModel()}
-                    className="mt-3 h-9 rounded-md bg-accent px-3 text-sm font-medium text-on-accent hover:opacity-90"
-                  >
-                    Download and start
-                  </button>
-                )}
-              </section>
-            )}
-
-            {messages.length === 0 && !needsModel && (
+            {messages.length === 0 && (
               <div className="flex flex-col items-start gap-2">
                 {SUGGESTIONS.map((suggestion) => (
                   <button
@@ -316,15 +228,14 @@ export function PortfolioChat() {
                   event.currentTarget.form?.requestSubmit();
                 }
               }}
-              placeholder={needsModel ? "Start the private model first" : "Ask about skills, projects…"}
+              placeholder="Ask about skills, projects…"
               rows={2}
-              disabled={needsModel}
-              className="max-h-32 min-h-10 flex-1 resize-y rounded-md border border-strong bg-canvas px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              className="max-h-32 min-h-10 flex-1 resize-y rounded-md border border-strong bg-canvas px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-accent focus:outline-none"
             />
             <button
               type="submit"
               aria-label="Send question"
-              disabled={needsModel || busy || !question.trim()}
+              disabled={busy || !question.trim()}
               className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {busy ? (

@@ -15,8 +15,17 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  // Makes the preview image and icon links absolute, as social sites require.
+  metadataBase: new URL("https://archit512.github.io"),
   title: { default: siteConfig.name, template: `%s · ${siteConfig.name}` },
   description: siteConfig.description,
+  openGraph: {
+    type: "website",
+    siteName: siteConfig.name,
+    title: siteConfig.name,
+    description: siteConfig.description,
+  },
+  twitter: { card: "summary_large_image", title: siteConfig.name, description: siteConfig.description },
 };
 
 export const viewport: Viewport = { themeColor: "#FBFBF9" };

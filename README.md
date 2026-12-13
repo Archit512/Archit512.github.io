@@ -129,15 +129,13 @@ If the Worker is unreachable, rate-limited, or out of its free allowance, the ch
 | Mode | Where answers are written | Needs |
 | --- | --- | --- |
 | Online (default) | Cloudflare Workers AI | Nothing; works in any browser |
-| Private mode (checkbox) | The visitor's browser (Llama 3.2 1B) | WebGPU and a download of several hundred MB; answers are weaker |
 | No Worker configured | Nothing; quotes matching passages | Nothing |
 
-Search always runs in the browser. Only answer writing is remote or local.
+Search always runs in the browser. Only answer writing happens on the Worker.
 
 ### Privacy
 
 - Online mode sends the question and recent messages to Cloudflare. Cloudflare's documentation says it does not train on Workers AI inputs and does not retain them for standard requests. The Worker has logging off, and nothing is stored by the site.
-- Private mode sends nothing anywhere after the model download.
 - The knowledge file contains only what is already public on the site. Your phone number is in the resume PDF but not in the chat's knowledge.
 
 ### Limits
