@@ -200,4 +200,3 @@ On the All projects page: `⌘K` / `Ctrl+K` search · `↑` `↓` move · `Enter
 
 - `GITHUB_TOKEN` is optional locally. On GitHub Actions the built-in token is used automatically.
 - Commit `package-lock.json` so builds are reproducible.
-- A tab icon and social preview images are not set up yet.

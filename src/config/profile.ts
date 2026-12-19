@@ -43,5 +43,5 @@ export const profile = {
     photos: [] as { src: string; alt: string }[],
   },
 
-  contact: "Hiring, collaborating, or building something interesting? I’d like to hear from you.",
+  contact: "If you’re hiring or want to build something together, I’d like to hear from you.",
 };

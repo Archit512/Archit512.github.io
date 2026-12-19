@@ -16,13 +16,13 @@ tagline: "One heart-disease risk model, trained across four simulated hospitals 
 stats: [{ value: "4", label: "simulated hospital nodes" }, { value: "0", label: "raw patient records shared" }]
 ---
 
-## Problem Statement
+## Why patient records can't be pooled
 
-Healthcare institutions hold sensitive diagnostic records that cannot be centralized due to patient privacy constraints and regulatory boundaries. Standard centralized training requires pooling patient rows onto a single server, creating a single point of data exposure and making post-hoc "right to be forgotten" deletion requests computationally prohibitive.
+Hospitals hold sensitive diagnostic records that cannot be centralized because of patient privacy constraints and regulation. Standard centralized training needs every patient row on one server. That server becomes a single point of data exposure, and honouring a "right to be forgotten" request after training becomes computationally prohibitive.
 
-This system trains a shared cardiovascular risk classifier across four isolated hospital clients using **Flower (`flwr`)** and **PyTorch** on the **Kaggle CDC Heart Disease Health Indicators** dataset—keeping raw patient records strictly on-premise while supporting **SISA (Sharded, Isolated, Sliced, and Aggregated)** exact machine unlearning.
+This system uses Flower (`flwr`) and PyTorch to train a shared cardiovascular risk classifier across four isolated hospital clients, on the Kaggle CDC Heart Disease Health Indicators dataset. Raw patient records stay strictly on-premise, and the system supports exact machine unlearning through SISA (Sharded, Isolated, Sliced, and Aggregated) training.
 
-## System Architecture
+## System architecture
 
 ```mermaid
 flowchart LR
@@ -36,17 +36,17 @@ flowchart LR
     S -->|Global Weights w_t+1| H4
 ```
 
-## Aggregation Objective
+## Aggregation objective
 
-At communication round $t$, each participating hospital client $k \in \{1, \dots, K\}$ performs local stochastic gradient descent on its private dataset $\mathcal{D}_k$ of size $n_k = \vert{}\mathcal{D}_k\vert{}$, transmitting only parameter updates to the coordinator. The server computes the **FedAvg** global update:
+At communication round $t$, each participating hospital client $k \in \{1, \dots, K\}$ runs local stochastic gradient descent on its private dataset $\mathcal{D}_k$ of size $n_k = \vert{}\mathcal{D}_k\vert{}$ and sends only parameter updates to the coordinator. The server computes the FedAvg global update:
 
 $$
 \mathbf{w}_{t+1} = \sum_{k=1}^{K} \frac{n_k}{n} \, \mathbf{w}_{t+1}^{(k)}, \qquad n = \sum_{k=1}^{K} n_k
 $$
 
-## Client Training & Unlearning Boundary
+## Client training and unlearning
 
-Each hospital partitions its local data into disjoint SISA shards and sequential slices so that revoking a patient's records only requires retraining from the affected slice onward within a single shard rather than restarting full federated training:
+Each hospital splits its local data into disjoint SISA shards, and each shard into sequential slices. To remove a patient's records, only the shard that holds them is retrained, starting from the affected slice, so the full federated training does not have to restart. Each client trains like this:
 
 ```python
 import flwr as fl
@@ -83,7 +83,7 @@ class HospitalClient(fl.client.NumPyClient):
         return self.get_parameters({}), len(self.train_loader.dataset), {}
 ```
 
-## Key Engineering Decisions
+## Design trade-offs
 
 | Design Choice | Implementation | Trade-off |
 | :--- | :--- | :--- |
@@ -91,6 +91,6 @@ class HospitalClient(fl.client.NumPyClient):
 | **Privacy Boundary** | Zero raw feature vectors leave client processes | Higher communication overhead vs. centralized mini-batching |
 | **Exact Unlearning** | SISA shard/slice checkpointing per client | Faster targeted deletion at the cost of extra local checkpoint storage |
 
-## What Came Out Of It
+## Paper under review
 
 The work led to a federated learning framework optimized for non-IID data distributions, which is currently under review for publication.
