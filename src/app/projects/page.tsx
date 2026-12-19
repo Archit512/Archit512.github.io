@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ProjectList } from "@/components/ProjectList";
+import { container, SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { loadProjects } from "@/lib/projects";
 
 export const metadata: Metadata = {
@@ -12,33 +12,22 @@ export default async function ProjectsPage() {
   const { projects } = await loadProjects();
 
   return (
-    <div className="theme-terminal min-h-screen animate-fade-in bg-canvas px-6 pb-24 pt-10 font-mono text-fg">
-      <div className="mx-auto flex max-w-[920px] flex-col gap-8">
-        <header className="flex flex-wrap justify-between gap-4 border-b border-subtle pb-5">
-          <p className="text-[15px] text-accent">archit@portfolio:~/projects</p>
-          <Link href="/" className="text-sm text-accent hover:underline">
-            ← home
-          </Link>
-        </header>
-        <main className="flex flex-col gap-6">
-          <div>
-            <p className="text-[15px] text-fg-2">
-              <span className="text-accent">$</span> ls --all projects/
-            </p>
-            <h1 className="mt-2 text-4xl font-bold sm:text-[44px]">All projects</h1>
-          </div>
-          <ProjectList
-            projects={projects.map(({ slug, title, summary, domain, stack, year }) => ({
-              slug,
-              title,
-              summary,
-              domain,
-              stack,
-              year,
-            }))}
-          />
-        </main>
-      </div>
+    <div className="theme-dark flex min-h-screen animate-fade-in flex-col bg-canvas text-fg">
+      <SiteHeader />
+      <main className={`${container} flex-1 py-12 lg:py-16`}>
+        <h1 className="mb-8 font-serif text-4xl font-semibold sm:text-5xl">All projects</h1>
+        <ProjectList
+          projects={projects.map(({ slug, title, summary, domain, stack, year }) => ({
+            slug,
+            title,
+            summary,
+            domain,
+            stack,
+            year,
+          }))}
+        />
+      </main>
+      <SiteFooter />
     </div>
   );
 }

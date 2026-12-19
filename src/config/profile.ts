@@ -29,8 +29,14 @@ export const profile = {
 
   toolbox: [
     { label: "Languages", items: "Python, C++, C, SQL" },
-    { label: "ML and vision", items: "PyTorch, FLWR, scikit-learn, OpenCV, MediaPipe" },
-    { label: "Tools", items: "Git, AWS, AirSim, Agisoft Metashape" },
+    { label: "ML and vision", items: "PyTorch, FLWR, scikit-learn, OpenCV, MediaPipe, AirSim" },
+    { label: "Libraries", items: "NumPy, SciPy, Streamlit, PuLP" },
+    { label: "Tools", items: "Git, GitHub, VS Code, AWS, Agisoft Metashape" },
+    {
+      label: "Computer science",
+      items:
+        "Data Structures & Algorithms, Operating Systems, Database Management Systems, Computer Networking, Cryptography & Network Security, Object-Oriented Programming, Artificial Intelligence, Machine Learning, Deep Learning, Computer Vision, Federated Learning",
+    },
   ],
 
   /** Used by the chat. */

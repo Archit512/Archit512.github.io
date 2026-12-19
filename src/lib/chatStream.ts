@@ -14,6 +14,7 @@ export async function streamOnlineAnswer(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok || !response.body) {
     const data = (await response.json().catch(() => null)) as { error?: string } | null;

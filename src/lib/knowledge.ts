@@ -35,7 +35,12 @@ export function buildKnowledge(projects: UnifiedProject[]): KnowledgeDoc[] {
   const isSchool = (e: (typeof profile.journey)[number]) => /B\.Tech|School/.test(e.title);
 
   const about = [
-    core("About", "/#about", [profile.intro, ...profile.about, ...profile.now.map((n) => `Currently: ${n}`)]),
+    core(
+      "About",
+      "/#about",
+      [profile.intro, ...profile.about, ...profile.now.map((n) => `Currently: ${n}`)],
+      "introduce yourself background hometown graduate graduation publish publication research paper",
+    ),
     core(
       "Education",
       "/#journey",
@@ -57,8 +62,11 @@ export function buildKnowledge(projects: UnifiedProject[]): KnowledgeDoc[] {
     core(
       "Contact",
       "/#contact",
-      [`Email ${siteConfig.email}, GitHub ${siteConfig.githubUrl}, LinkedIn ${siteConfig.linkedinUrl}.`],
-      "contact hire reach",
+      [
+        `Email ${siteConfig.email}, GitHub ${siteConfig.githubUrl}, LinkedIn ${siteConfig.linkedinUrl}.`,
+        "The resume is a PDF, linked as Resume at the top of every page.",
+      ],
+      "contact hire reach phone cv",
     ),
   ];
 

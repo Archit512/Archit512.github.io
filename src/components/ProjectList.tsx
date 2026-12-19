@@ -1,7 +1,9 @@
 "use client";
 
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { ProjectArt } from "@/components/ProjectArt";
 import { cn } from "@/lib/utils";
 
 export interface ProjectListItem {
@@ -58,27 +60,16 @@ export function ProjectList({ projects }: { projects: ProjectListItem[] }) {
 
   const chip = (active: boolean) =>
     cn(
-      "rounded-full border px-4 py-2 text-[13px] transition-colors",
-      active ? "border-accent text-accent" : "border-subtle text-fg-2 hover:border-strong hover:text-fg",
+      "rounded-full border px-4 py-2 text-sm transition-colors",
+      active
+        ? "border-accent bg-accent font-medium text-on-accent"
+        : "border-subtle text-fg-2 hover:border-strong hover:text-fg",
     );
 
   return (
     <div className="flex flex-col gap-6" onKeyDown={onArrow}>
-      <div className="flex flex-wrap gap-2.5" role="group" aria-label="Filter by domain">
-        <button type="button" aria-pressed={domain === null} onClick={() => setDomain(null)} className={chip(domain === null)}>
-          all
-        </button>
-        {domains.map((d) => (
-          <button key={d} type="button" aria-pressed={domain === d} onClick={() => setDomain(d)} className={chip(domain === d)}>
-            {d.toLowerCase()}
-          </button>
-        ))}
-      </div>
-
-      <label className="flex items-center gap-2 rounded-lg border border-subtle px-4 py-3 focus-within:border-accent">
-        <span aria-hidden className="text-accent">
-          &gt;
-        </span>
+      <label className="flex items-center gap-3 rounded-lg border border-strong bg-surface px-4 py-3 focus-within:border-accent">
+        <Search className="h-5 w-5 shrink-0 text-fg-2" aria-hidden />
         <span className="sr-only">Search projects</span>
         <input
           ref={searchRef}
@@ -86,36 +77,47 @@ export function ProjectList({ projects }: { projects: ProjectListItem[] }) {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => event.key === "Escape" && setQuery("")}
-          placeholder="search projects (Ctrl+K)"
-          className="w-full bg-transparent text-[15px] text-fg placeholder:text-fg-muted focus:outline-none"
+          placeholder="Search projects (Ctrl+K)"
+          className="w-full bg-transparent text-base text-fg placeholder:text-fg-muted focus:outline-none"
         />
       </label>
 
-      <ul ref={listRef} className="flex flex-col gap-3.5">
+      <div className="flex flex-wrap gap-2.5" role="group" aria-label="Filter by domain">
+        <button type="button" aria-pressed={domain === null} onClick={() => setDomain(null)} className={chip(domain === null)}>
+          All
+        </button>
+        {domains.map((d) => (
+          <button key={d} type="button" aria-pressed={domain === d} onClick={() => setDomain(d)} className={chip(domain === d)}>
+            {d}
+          </button>
+        ))}
+      </div>
+
+      <ul ref={listRef} className="mt-2 flex flex-col gap-5">
         {visible.map((p) => (
           <li key={p.slug}>
             <Link
               href={`/projects/${p.slug}/`}
-              className="flex flex-wrap gap-x-5 gap-y-2 rounded-lg border border-subtle bg-surface p-5 transition-colors hover:border-accent"
+              className="grid overflow-hidden rounded-2xl border border-subtle bg-surface transition-colors hover:border-accent sm:grid-cols-[240px_minmax(0,1fr)] lg:grid-cols-[300px_minmax(0,1fr)]"
             >
-              <span className="w-12 shrink-0 text-sm tabular-nums text-fg-2">{p.year}</span>
-              <span className="flex min-w-0 flex-1 basis-72 flex-col gap-1.5">
-                <span className="text-lg font-bold text-fg">{p.title}</span>
-                <span className="text-sm text-fg-2">{p.summary}</span>
-                <span className="text-[13px] text-accent">{p.stack.join(" · ")}</span>
-              </span>
-              <span aria-hidden className="text-[13px] text-accent">
-                open ↵
+              <ProjectArt slug={p.slug} className="aspect-[16/9] sm:aspect-auto sm:h-full" />
+              <span className="flex min-w-0 flex-col justify-center gap-2 p-6">
+                <span className="text-sm text-fg-2">
+                  {p.domain}, {p.year}
+                </span>
+                <span className="font-serif text-2xl font-semibold leading-tight">{p.title}</span>
+                <span className="text-fg-2">{p.summary}</span>
+                <span className="mt-1 text-sm text-accent">{p.stack.join(", ")}</span>
               </span>
             </Link>
           </li>
         ))}
       </ul>
 
-      <p className="text-[13px] text-fg-2" aria-live="polite">
+      <p className="text-sm text-fg-2" aria-live="polite">
         {visible.length === 0
-          ? "No projects match. Try another word or choose “all”."
-          : `${visible.length} of ${projects.length} projects · ↑ ↓ to move, Enter to open`}
+          ? "No projects match. Try another word or choose “All”."
+          : `${visible.length} of ${projects.length} projects. Use ↑ ↓ to move and Enter to open.`}
       </p>
     </div>
   );

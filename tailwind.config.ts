@@ -20,6 +20,7 @@ const config: Config = {
       },
       borderColor: { DEFAULT: "var(--border-subtle)" },
       fontFamily: {
+        sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
         serif: ["var(--font-serif)", "ui-serif", "Georgia", "serif"],
         mono: [
           "var(--font-jetbrains)",

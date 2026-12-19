@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Source_Serif_4 } from "next/font/google";
+import { Instrument_Sans, JetBrains_Mono, Source_Serif_4 } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { PageTransition } from "@/components/PageTransition";
@@ -8,6 +8,7 @@ import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 
 const sourceSerif = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif", display: "swap" });
+const instrumentSans = Instrument_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains",
@@ -32,8 +33,8 @@ export const viewport: Viewport = { themeColor: "#FBFBF9" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={cn(sourceSerif.variable, jetbrainsMono.variable)}>
-      <body className="min-h-screen bg-canvas font-serif text-fg antialiased">
+    <html lang="en" className={cn(sourceSerif.variable, instrumentSans.variable, jetbrainsMono.variable)}>
+      <body className="min-h-screen bg-canvas font-sans text-fg antialiased">
         {children}
         {/* Lives in the layout so a loaded model survives page changes. */}
         <PortfolioChat />

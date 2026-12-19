@@ -5,20 +5,20 @@
 :root {
   --bg-canvas: #fbfbf9;
   --bg-surface: #ffffff;
-  --bg-elevated: #eef1f8;
-  --border-subtle: #d9dbe1;
-  --border-strong: #b9bdc8;
-  --text-primary: #16181d;
-  --text-secondary: #555a66;
-  --text-muted: #646a76;
-  --accent: #1f4fd8;
-  --accent-muted: rgba(31, 79, 216, 0.12);
+  --bg-elevated: #eef2ef;
+  --border-subtle: #dbe0dc;
+  --border-strong: #b7c0ba;
+  --text-primary: #121a16;
+  --text-secondary: #4d5852;
+  --text-muted: #626d67;
+  --accent: #14694a;
+  --accent-muted: rgba(20, 105, 74, 0.14);
   --on-accent: #ffffff;
   color-scheme: light;
 }
 
-/* The "All projects" page. */
-.theme-terminal {
+/* The "All projects" page and the contact band. */
+.theme-dark {
   --bg-canvas: #0b0f0e;
   --bg-surface: #111816;
   --bg-elevated: #17211e;
@@ -35,6 +35,7 @@
 
 @layer base {
   html {
+    scroll-padding-top: 5rem; /* clears the sticky header */
     background: var(--bg-canvas);
   }
   body {
@@ -87,6 +88,9 @@
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
+}
+.prose-eng :where(h1, h2, h3) {
+  font-family: var(--font-serif), Georgia, serif;
 }
 .prose-eng :where(h2) {
   margin-top: 2em;

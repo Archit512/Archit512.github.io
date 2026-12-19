@@ -212,8 +212,7 @@ export function PageTransition() {
         (isProject(from) && isList(to));
       const viaPoint = (isHome(from) && isProject(to)) || (isProject(from) && isHome(to));
       if (!wanted && !viaPoint) return;
-      e.preventDefault();
-      e.stopPropagation();
+      e.preventDefault(); // next/link then skips its own navigation, but onClick handlers still run
       let origin: Pt | undefined;
       if (viaPoint) {
         // Start the flip at the clicked card or link (also right for keyboard use).

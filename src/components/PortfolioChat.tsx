@@ -97,7 +97,12 @@ export function PortfolioChat() {
       if (API_URL) await streamOnlineAnswer(API_URL, { question: prompt, history }, append);
     } catch (error) {
       console.error(error);
-      setNotice(error instanceof Error ? error.message : "Something went wrong.");
+      // Network failures and timeouts carry browser wording such as "Failed to fetch".
+      setNotice(
+        error instanceof Error && error.name === "Error"
+          ? error.message
+          : "The chat could not be reached. Try again in a moment.",
+      );
     }
 
     if (answered) {

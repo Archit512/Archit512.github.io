@@ -1,184 +1,188 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { AskButton } from "@/components/AskButton";
 import { LegacyProjectRedirect } from "@/components/LegacyProjectRedirect";
+import { ProjectArt } from "@/components/ProjectArt";
+import { container, external, SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { profile } from "@/config/profile";
 import { siteConfig } from "@/config/site";
 import { loadProjects } from "@/lib/projects";
 import { withBasePath } from "@/lib/utils";
 
-const linkClass = "text-accent underline-offset-4 hover:underline";
-const external = { target: "_blank", rel: "noopener noreferrer" };
-
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section
-      id={id}
-      className="grid scroll-mt-8 gap-6 border-t border-subtle pt-10 md:grid-cols-[190px_minmax(0,1fr)]"
-    >
-      <h2 className="text-2xl font-semibold">{title}</h2>
-      <div className="min-w-0">{children}</div>
-    </section>
-  );
-}
+const sectionTitle = "font-serif text-3xl font-semibold sm:text-4xl";
+const outlineButton =
+  "rounded-lg border border-strong px-5 py-3 text-base font-medium transition-colors hover:border-accent hover:text-accent";
 
 export default async function HomePage() {
   const { projects } = await loadProjects();
   const featured = projects.filter((p) => p.featured).slice(0, 2);
   const hasBeyond = profile.beyond.text !== "" || profile.beyond.photos.length > 0;
 
-  const nav = [
-    { href: "#about", label: "About", show: profile.about.length > 0 },
-    { href: "#work", label: "Work", show: true },
-    { href: "#journey", label: "Journey", show: true },
-    { href: "#beyond", label: "Beyond code", show: hasBeyond },
-  ].filter((item) => item.show);
-
   return (
-    <div className="animate-fade-in px-6 pb-24 pt-10">
+    <div className="animate-fade-in">
       <LegacyProjectRedirect slugs={projects.map((p) => p.slug)} />
-      <div className="mx-auto flex max-w-[960px] flex-col gap-14">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <p className="text-xl font-semibold">{siteConfig.name}</p>
-          <nav aria-label="Main" className="flex flex-wrap gap-x-6 gap-y-2 text-base text-fg-2">
-            {nav.map((item) => (
-              <a key={item.href} href={item.href} className="hover:text-fg">
-                {item.label}
+      <SiteHeader />
+
+      <main>
+        <div className={`${container} grid items-center gap-10 py-12 md:grid-cols-2 lg:gap-16 lg:py-20`}>
+          <div className="flex min-w-0 flex-col gap-5">
+            <h1 className="font-serif text-5xl font-semibold leading-[1.05] sm:text-6xl md:text-5xl lg:text-6xl">{profile.greeting}</h1>
+            <p className="font-serif text-2xl leading-snug lg:text-[30px]">{profile.headline}</p>
+            <p className="text-lg leading-relaxed text-fg-2">{profile.intro}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <AskButton />
+              <a href={withBasePath(siteConfig.resumeUrl)} {...external} className={outlineButton}>
+                Resume
               </a>
-            ))}
-            <a href={withBasePath(siteConfig.resumeUrl)} {...external} className="hover:text-fg">
-              Resume
-            </a>
-          </nav>
-        </header>
-
-        <main className="flex flex-col gap-14">
-          <div className="flex flex-col-reverse gap-10 md:flex-row md:items-center">
-            <div className="flex min-w-0 flex-1 flex-col gap-5">
-              <h1 className="text-5xl font-semibold leading-tight sm:text-6xl">{profile.greeting}</h1>
-              <p className="text-balance text-2xl leading-snug sm:text-[28px]">{profile.headline}</p>
-              <p className="text-lg text-fg-2">{profile.intro}</p>
-              <div className="flex flex-wrap items-center gap-5">
-                <AskButton />
-                <a href={siteConfig.githubUrl} {...external} className={linkClass}>
-                  GitHub
-                </a>
-                <a href={siteConfig.linkedinUrl} {...external} className={linkClass}>
-                  LinkedIn
-                </a>
-                <a href={siteConfig.emailHref} className={linkClass}>
-                  Email
-                </a>
-              </div>
             </div>
-            {profile.photo && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={withBasePath(profile.photo)}
-                alt={siteConfig.name}
-                className="aspect-[4/5] w-full max-w-[300px] object-cover"
-              />
-            )}
           </div>
-
-          {profile.about.length > 0 && (
-            <Section id="about" title="About me">
-              <div className="space-y-4 text-[19px] leading-relaxed">
-                {profile.about.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-              </div>
-            </Section>
+          {profile.photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={withBasePath(profile.photo)}
+              alt={siteConfig.name}
+              className="aspect-[5/4] w-full rounded-2xl object-cover"
+            />
+          ) : (
+            <ProjectArt slug="automated-aerial-photogrammetry" className="aspect-[5/4] rounded-2xl" />
           )}
+        </div>
 
-          {profile.now.length > 0 && (
-            <Section id="now" title="Now">
-              <ul className="list-disc space-y-2 pl-5 text-lg">
-                {profile.now.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </Section>
-          )}
-
-          <Section id="work" title="Things I’ve built">
-            <ul className="space-y-5">
+        <section id="work" className="border-y border-subtle bg-elevated py-14 lg:py-20">
+          <div className={container}>
+            <div className="mb-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+              <h2 className={sectionTitle}>Things I’ve built</h2>
+              <Link href="/projects/" className="py-1 font-medium text-accent underline-offset-4 hover:underline">
+                All projects →
+              </Link>
+            </div>
+            <ul className="grid gap-6 md:grid-cols-2">
               {featured.map((project) => (
-                <li key={project.slug} className="border-b border-subtle pb-5">
-                  <h3 className="text-[22px] font-semibold">{project.storyTitle ?? project.title}</h3>
-                  <p className="mt-1.5 text-fg-2">{project.tagline ?? project.summary}</p>
+                <li key={project.slug}>
                   <Link
                     href={`/projects/${project.slug}/`}
-                    className={`${linkClass} mt-1.5 inline-block text-[15px]`}
+                    className="group flex h-full flex-col overflow-hidden rounded-2xl border border-subtle bg-surface transition-colors hover:border-accent"
                   >
-                    Read the story →<span className="sr-only"> of {project.title}</span>
+                    <ProjectArt slug={project.slug} className="aspect-[16/9]" />
+                    <div className="flex flex-1 flex-col gap-2 p-6">
+                      <p className="text-sm text-fg-2">
+                        {project.domain}, {project.year}
+                      </p>
+                      <h3 className="font-serif text-2xl font-semibold leading-tight">
+                        {project.storyTitle ?? project.title}
+                      </h3>
+                      <p className="text-fg-2">{project.tagline ?? project.summary}</p>
+                      <p className="mt-auto pt-3 font-medium text-accent underline-offset-4 group-hover:underline">
+                        Read the story →<span className="sr-only"> of {project.title}</span>
+                      </p>
+                    </div>
                   </Link>
                 </li>
               ))}
             </ul>
-            <Link href="/projects/" className={`${linkClass} mt-5 inline-block`}>
-              All projects →
-            </Link>
-          </Section>
+          </div>
+        </section>
 
-          <Section id="journey" title="Journey">
-            <ol className="space-y-6">
+        <div className={`${container} grid gap-x-16 gap-y-12 py-14 md:grid-cols-12 lg:py-20`}>
+          {profile.about.length > 0 && (
+            <section id="about" className="md:col-span-7">
+              <h2 className={sectionTitle}>About me</h2>
+              <div className="mt-6 space-y-4 text-lg leading-relaxed">
+                {profile.about.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </div>
+              {profile.now.length > 0 && (
+                <div className="mt-8 rounded-2xl bg-elevated p-6">
+                  <h3 className="font-serif text-xl font-semibold">Now</h3>
+                  <ul className="mt-1 space-y-2 text-lg">
+                    {profile.now.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          )}
+
+          <section id="journey" className="md:col-span-5">
+            <h2 className={sectionTitle}>Journey</h2>
+            <ol className="ml-1.5 mt-7 space-y-8 border-l-2 border-subtle">
               {profile.journey.map((entry) => (
-                <li key={entry.title} className="grid gap-1 sm:grid-cols-[130px_minmax(0,1fr)] sm:gap-4">
-                  <p className="text-[15px] text-fg-2">{entry.when}</p>
-                  <div>
-                    <h3 className="text-[19px] font-semibold">{entry.title}</h3>
-                    <p className="text-base text-fg-2">{entry.detail}</p>
-                  </div>
+                <li key={entry.title} className="relative pl-7">
+                  <span aria-hidden className="absolute -left-[7px] top-1.5 h-3 w-3 rotate-45 bg-accent" />
+                  <p className="text-sm text-fg-2">{entry.when}</p>
+                  <h3 className="mt-0.5 text-lg font-semibold">{entry.title}</h3>
+                  <p className="text-fg-2">{entry.detail}</p>
                 </li>
               ))}
             </ol>
-          </Section>
+          </section>
+        </div>
 
-          <Section id="toolbox" title="Toolbox">
-            <dl className="space-y-2 text-[17px]">
+        <div className={container}>
+          <section id="toolbox" className="border-t border-subtle py-14 lg:py-20">
+            <h2 className={sectionTitle}>Toolbox</h2>
+            <dl className="mt-7 space-y-6">
               {profile.toolbox.map((group) => (
-                <div key={group.label}>
-                  <dt className="inline font-semibold">{group.label}</dt>
-                  <dd className="inline"> · {group.items}</dd>
+                <div key={group.label} className="grid gap-x-6 gap-y-2 md:grid-cols-[180px_minmax(0,1fr)]">
+                  <dt className="font-semibold md:py-1.5">{group.label}</dt>
+                  <dd>
+                    <ul className="flex flex-wrap gap-2">
+                      {group.items.split(", ").map((item) => (
+                        <li key={item} className="rounded-md bg-elevated px-3 py-1.5 text-[15px]">
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </dd>
                 </div>
               ))}
             </dl>
-          </Section>
+          </section>
+        </div>
 
-          {hasBeyond && (
-            <Section id="beyond" title="Beyond code">
-              {profile.beyond.text && <p className="text-[17px]">{profile.beyond.text}</p>}
-              <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        {hasBeyond && (
+          <div className={container}>
+            <section id="beyond" className="border-t border-subtle py-14 lg:py-20">
+              <h2 className={sectionTitle}>Beyond code</h2>
+              {profile.beyond.text && <p className="mt-5 text-lg leading-relaxed">{profile.beyond.text}</p>}
+              <div className="mt-6 grid gap-4 sm:grid-cols-3">
                 {profile.beyond.photos.map((photo) => (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     key={photo.src}
                     src={withBasePath(photo.src)}
                     alt={photo.alt}
-                    className="aspect-[4/3] w-full object-cover"
+                    className="aspect-[4/3] w-full rounded-2xl object-cover"
                   />
                 ))}
               </div>
-            </Section>
-          )}
+            </section>
+          </div>
+        )}
 
-          <Section id="contact" title="Say hello">
-            <p className="text-[22px] leading-snug">{profile.contact}</p>
-            <div className="mt-4 flex flex-wrap gap-6 text-lg">
-              <a href={siteConfig.emailHref} className={linkClass}>
+        <section id="contact" className="theme-dark bg-canvas py-14 text-fg lg:py-20">
+          <div className={container}>
+            <h2 className={sectionTitle}>Say hello</h2>
+            <p className="mt-4 max-w-[620px] text-xl leading-relaxed text-fg-2">{profile.contact}</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <a
+                href={siteConfig.emailHref}
+                className="rounded-lg bg-accent px-5 py-3 font-medium text-on-accent transition-opacity hover:opacity-90"
+              >
                 {siteConfig.email}
               </a>
-              <a href={siteConfig.linkedinUrl} {...external} className={linkClass}>
+              <a href={siteConfig.linkedinUrl} {...external} className={outlineButton}>
                 LinkedIn
               </a>
-              <a href={siteConfig.githubUrl} {...external} className={linkClass}>
+              <a href={siteConfig.githubUrl} {...external} className={outlineButton}>
                 GitHub
               </a>
             </div>
-          </Section>
-        </main>
-      </div>
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
     </div>
   );
 }

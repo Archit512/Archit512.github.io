@@ -2,7 +2,7 @@
 
 Live at **https://archit512.github.io**
 
-A personal homepage, a terminal-style list of all projects, a story page for each project, and an "Ask me anything" chat that answers questions about Archit from the site's own content.
+A personal homepage, a searchable list of all projects, a story page for each project, and an "Ask me anything" chat that answers questions about Archit from the site's own content.
 
 The site is a **static export** hosted free on **GitHub Pages**. The chat's AI runs in a small **Cloudflare Worker**.
 
@@ -23,6 +23,7 @@ Stack: Next.js 15 (App Router) · React 19 · TypeScript (strict) · Tailwind CS
 | Name, email, links, resume path | `src/config/site.ts` |
 | A project's details or write-up | `content/projects/<slug>.mdx` |
 | Colours (light site, dark project list) | `src/app/globals.css` |
+| Project drawings (one per project slug) | `src/components/ProjectArt.tsx` |
 | Chat rules and tone (the AI's instructions) | `src/lib/rag.ts`, `buildSystemPrompt` |
 | What the chat knows | `src/lib/knowledge.ts` |
 | The chat window | `src/components/PortfolioChat.tsx` |
