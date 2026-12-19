@@ -2,7 +2,7 @@
 slug: "privacy-preserving-federated-healthcare"
 repo: "Federated-learning"
 title: "Privacy-Preserving Federated Learning for Healthcare"
-summary: "Decentralized diagnostic training across 4 simulated hospital silos with FedAvg and SISA exact machine unlearning."
+summary: "Decentralized diagnostic training across 4 simulated hospital silos with FedAvg and SISA-style data slices for removing a patient's records."
 domain: "Federated Learning"
 stack: ["PyTorch", "Flower (flwr)", "Python", "scikit-learn", "NumPy"]
 highlight: "Zero raw-data transfer; aggregation and model training across 4 hospital clients using privacy-sensitive data."
@@ -18,18 +18,18 @@ stats: [{ value: "4", label: "simulated hospital nodes" }, { value: "0", label: 
 
 ## Why patient records can't be pooled
 
-Hospitals hold sensitive diagnostic records that cannot be centralized because of patient privacy constraints and regulation. Standard centralized training needs every patient row on one server. That server becomes a single point of data exposure, and honouring a "right to be forgotten" request after training becomes computationally prohibitive.
+Hospitals hold sensitive diagnostic records that cannot be centralized because of patient privacy constraints and regulation. Standard centralized training needs every patient row on one server. That server becomes a single point of data exposure, and honouring a "right to be forgotten" request after training means retraining the model without those records.
 
-This system uses Flower (`flwr`) and PyTorch to train a shared cardiovascular risk classifier across four isolated hospital clients, on the Kaggle CDC Heart Disease Health Indicators dataset. Raw patient records stay strictly on-premise, and the system supports exact machine unlearning through SISA (Sharded, Isolated, Sliced, and Aggregated) training.
+This system uses Flower (`flwr`) and PyTorch to train a shared cardiovascular risk classifier across four isolated hospital clients, on the Kaggle CDC Heart Disease Health Indicators dataset. Raw patient records stay strictly on-premise, and a patient's records can be removed using data slices modelled on SISA (Sharded, Isolated, Sliced, and Aggregated) training.
 
 ## System architecture
 
 ```mermaid
 flowchart LR
-    H1["Hospital Silo 1\n(Local Shards & Slices)"] -->|Model Updates w1| S["Flower Aggregation Server\n(FedAvg Coordinator)"]
-    H2["Hospital Silo 2\n(Local Shards & Slices)"] -->|Model Updates w2| S
-    H3["Hospital Silo 3\n(Local Shards & Slices)"] -->|Model Updates w3| S
-    H4["Hospital Silo 4\n(Local Shards & Slices)"] -->|Model Updates w4| S
+    H1["Hospital Silo 1\n(5 Local Data Slices)"] -->|Model Updates w1| S["Flower Aggregation Server\n(FedAvg Coordinator)"]
+    H2["Hospital Silo 2\n(5 Local Data Slices)"] -->|Model Updates w2| S
+    H3["Hospital Silo 3\n(5 Local Data Slices)"] -->|Model Updates w3| S
+    H4["Hospital Silo 4\n(5 Local Data Slices)"] -->|Model Updates w4| S
     S -->|Global Weights w_t+1| H1
     S -->|Global Weights w_t+1| H2
     S -->|Global Weights w_t+1| H3
@@ -38,7 +38,7 @@ flowchart LR
 
 ## Aggregation objective
 
-At communication round $t$, each participating hospital client $k \in \{1, \dots, K\}$ runs local stochastic gradient descent on its private dataset $\mathcal{D}_k$ of size $n_k = \vert{}\mathcal{D}_k\vert{}$ and sends only parameter updates to the coordinator. The server computes the FedAvg global update:
+At communication round $t$, each participating hospital client $k \in \{1, \dots, K\}$ trains locally on its private dataset $\mathcal{D}_k$ of size $n_k = \vert{}\mathcal{D}_k\vert{}$ and sends only parameter updates to the coordinator. The server computes the FedAvg global update:
 
 $$
 \mathbf{w}_{t+1} = \sum_{k=1}^{K} \frac{n_k}{n} \, \mathbf{w}_{t+1}^{(k)}, \qquad n = \sum_{k=1}^{K} n_k
@@ -46,42 +46,34 @@ $$
 
 ## Client training and unlearning
 
-Each hospital splits its local data into disjoint SISA shards, and each shard into sequential slices. To remove a patient's records, only the shard that holds them is retrained, starting from the affected slice, so the full federated training does not have to restart. Each client trains like this:
+Each hospital's data is split into five slices. In every round, the client trains on the slices in order, with five epochs per slice, and saves a checkpoint after each one. This is the core of the client, shortened:
 
 ```python
-import flwr as fl
-import torch
-from torch.utils.data import DataLoader
+def fit(self, parameters, config):
+    self.set_parameters(parameters)
+    current_round = config.get("server_round", len(self.rounds) + 1)
 
-class HospitalClient(fl.client.NumPyClient):
-    def __init__(self, model: torch.nn.Module, train_loader: DataLoader, device: torch.device):
-        self.model = model
-        self.train_loader = train_loader
-        self.device = device
+    for slice_idx, slice_loader in enumerate(self.slice_loaders, start=1):
+        self.train_on_slice(slice_loader)
+        checkpoint_path = self.checkpoint_dir / f"round_{current_round}_slice_{slice_idx}.pth"
+        torch.save(self.model.state_dict(), checkpoint_path)
 
-    def get_parameters(self, config: dict[str, str]):
-        return [val.detach().cpu().numpy() for _, val in self.model.state_dict().items()]
+    return self.get_parameters(config={}), self.total_samples, {}
 
-    def fit(self, parameters, config):
-        state_dict = {
-            k: torch.tensor(v, device=self.device)
-            for k, v in zip(self.model.state_dict().keys(), parameters)
-        }
-        self.model.load_state_dict(state_dict, strict=True)
-        self.model.train()
-
-        optimizer = torch.optim.AdamW(self.model.parameters(), lr=1e-3)
-        criterion = torch.nn.BCEWithLogitsLoss()
-
-        for features, labels in self.train_loader:
-            features, labels = features.to(self.device), labels.float().to(self.device)
+def train_on_slice(self, loader):
+    criterion = nn.BCEWithLogitsLoss()
+    optimizer = torch.optim.Adam(self.model.parameters(), lr=0.001)
+    self.model.train()
+    for _ in range(5):
+        for data, target in loader:
+            data, target = data.to(device), target.to(device)
             optimizer.zero_grad()
-            loss = criterion(self.model(features).squeeze(-1), labels)
+            loss = criterion(self.model(data), target)
             loss.backward()
             optimizer.step()
-
-        return self.get_parameters({}), len(self.train_loader.dataset), {}
 ```
+
+To remove a patient, a script looks up which slice holds their row, backs up that slice and deletes the row. Federated training then restarts from the beginning on the cleaned data. The saved checkpoints are not yet used to shorten that retraining.
 
 ## Design trade-offs
 
@@ -89,7 +81,7 @@ class HospitalClient(fl.client.NumPyClient):
 | :--- | :--- | :--- |
 | **Communication Protocol** | Flower gRPC client-server orchestration | Clean separation of local PyTorch loops from round coordination |
 | **Privacy Boundary** | Zero raw feature vectors leave client processes | Higher communication overhead vs. centralized mini-batching |
-| **Exact Unlearning** | SISA shard/slice checkpointing per client | Faster targeted deletion at the cost of extra local checkpoint storage |
+| **Patient Removal** | Row deleted from its slice, then training restarts | Simple to run, but every removal costs a full retraining run |
 
 ## Paper under review
 
