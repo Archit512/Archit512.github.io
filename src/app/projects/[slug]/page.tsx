@@ -32,7 +32,7 @@ export default async function ProjectPage({ params }: Props) {
   const next = projects.length > 1 ? projects[(index + 1) % projects.length] : undefined;
 
   const links = [
-    { href: project.repoUrl, label: "View code" },
+    { href: project.repoUrl, label: "View code on GitHub" },
     { href: project.liveUrl, label: "Live demo" },
     { href: project.paperUrl, label: "Paper" },
   ];

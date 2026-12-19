@@ -17,13 +17,14 @@ export default async function ProjectsPage() {
       <main className={`${container} flex-1 py-12 lg:py-16`}>
         <h1 className="mb-8 font-serif text-4xl font-semibold sm:text-5xl">All projects</h1>
         <ProjectList
-          projects={projects.map(({ slug, title, summary, domain, stack, year }) => ({
+          projects={projects.map(({ slug, title, summary, domain, stack, year, repoUrl }) => ({
             slug,
             title,
             summary,
             domain,
             stack,
             year,
+            repoUrl,
           }))}
         />
       </main>

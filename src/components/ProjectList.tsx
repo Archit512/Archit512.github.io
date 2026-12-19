@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ProjectArt } from "@/components/ProjectArt";
+import { external } from "@/components/SiteChrome";
 import { cn } from "@/lib/utils";
 
 export interface ProjectListItem {
@@ -13,6 +14,7 @@ export interface ProjectListItem {
   domain: string;
   stack: string[];
   year: number;
+  repoUrl: string | null;
 }
 
 export function ProjectList({ projects }: { projects: ProjectListItem[] }) {
@@ -49,7 +51,7 @@ export function ProjectList({ projects }: { projects: ProjectListItem[] }) {
   /** ↑ ↓ move between the search box and the project links. */
   function onArrow(event: KeyboardEvent) {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    const links = Array.from(listRef.current?.querySelectorAll("a") ?? []);
+    const links = Array.from(listRef.current?.querySelectorAll<HTMLAnchorElement>("a:not([target])") ?? []);
     if (links.length === 0) return;
     event.preventDefault();
     const current = links.indexOf(document.activeElement as HTMLAnchorElement);
@@ -95,21 +97,34 @@ export function ProjectList({ projects }: { projects: ProjectListItem[] }) {
 
       <ul ref={listRef} className="mt-2 flex flex-col gap-5">
         {visible.map((p) => (
-          <li key={p.slug}>
-            <Link
-              href={`/projects/${p.slug}/`}
-              className="grid overflow-hidden rounded-2xl border border-subtle bg-surface transition-colors hover:border-accent sm:grid-cols-[240px_minmax(0,1fr)] lg:grid-cols-[300px_minmax(0,1fr)]"
-            >
-              <ProjectArt slug={p.slug} className="aspect-[16/9] sm:aspect-auto sm:h-full" />
-              <span className="flex min-w-0 flex-col justify-center gap-2 p-6">
-                <span className="text-sm text-fg-2">
-                  {p.domain}, {p.year}
-                </span>
-                <span className="font-serif text-2xl font-semibold leading-tight">{p.title}</span>
-                <span className="text-fg-2">{p.summary}</span>
-                <span className="mt-1 text-sm text-accent">{p.stack.join(", ")}</span>
-              </span>
-            </Link>
+          <li
+            key={p.slug}
+            className="relative grid overflow-hidden rounded-2xl border border-subtle bg-surface transition-colors hover:border-accent sm:grid-cols-[240px_minmax(0,1fr)] lg:grid-cols-[300px_minmax(0,1fr)]"
+          >
+            <ProjectArt slug={p.slug} className="aspect-[16/9] sm:aspect-auto sm:h-full" />
+            <div className="flex min-w-0 flex-col justify-center gap-2 p-6">
+              <p className="text-sm text-fg-2">
+                {p.domain}, {p.year}
+              </p>
+              {/* The ::after stretches this link over the whole card; GitHub sits above it. */}
+              <Link
+                href={`/projects/${p.slug}/`}
+                className="font-serif text-2xl font-semibold leading-tight after:absolute after:inset-0"
+              >
+                {p.title}
+              </Link>
+              <p className="text-fg-2">{p.summary}</p>
+              <p className="mt-1 text-sm text-accent">{p.stack.join(", ")}</p>
+              {p.repoUrl && (
+                <a
+                  href={p.repoUrl}
+                  {...external}
+                  className="relative self-start py-2 font-medium underline underline-offset-4 hover:text-accent"
+                >
+                  GitHub<span className="sr-only"> code for {p.title}</span>
+                </a>
+              )}
+            </div>
           </li>
         ))}
       </ul>

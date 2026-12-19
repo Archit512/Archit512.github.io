@@ -57,25 +57,34 @@ export default async function HomePage() {
             </div>
             <ul className="grid gap-6 md:grid-cols-2">
               {featured.map((project) => (
-                <li key={project.slug}>
-                  <Link
-                    href={`/projects/${project.slug}/`}
-                    className="group flex h-full flex-col overflow-hidden rounded-2xl border border-subtle bg-surface transition-colors hover:border-accent"
-                  >
-                    <ProjectArt slug={project.slug} className="aspect-[16/9]" />
-                    <div className="flex flex-1 flex-col gap-2 p-6">
-                      <p className="text-sm text-fg-2">
-                        {project.domain}, {project.year}
-                      </p>
-                      <h3 className="font-serif text-2xl font-semibold leading-tight">
-                        {project.storyTitle ?? project.title}
-                      </h3>
-                      <p className="text-fg-2">{project.tagline ?? project.summary}</p>
-                      <p className="mt-auto pt-3 font-medium text-accent underline-offset-4 group-hover:underline">
+                <li
+                  key={project.slug}
+                  className="relative flex flex-col overflow-hidden rounded-2xl border border-subtle bg-surface transition-colors hover:border-accent"
+                >
+                  <ProjectArt slug={project.slug} className="aspect-[16/9]" />
+                  <div className="flex flex-1 flex-col gap-2 p-6">
+                    <p className="text-sm text-fg-2">
+                      {project.domain}, {project.year}
+                    </p>
+                    <h3 className="font-serif text-2xl font-semibold leading-tight">
+                      {project.storyTitle ?? project.title}
+                    </h3>
+                    <p className="text-fg-2">{project.tagline ?? project.summary}</p>
+                    <div className="mt-auto flex items-center justify-between gap-4 pt-1 font-medium text-accent underline-offset-4">
+                      {/* The ::after stretches this link over the whole card; GitHub sits above it. */}
+                      <Link
+                        href={`/projects/${project.slug}/`}
+                        className="py-2 after:absolute after:inset-0 hover:underline"
+                      >
                         Read the story →<span className="sr-only"> of {project.title}</span>
-                      </p>
+                      </Link>
+                      {project.repoUrl && (
+                        <a href={project.repoUrl} {...external} className="relative py-2 hover:underline">
+                          GitHub<span className="sr-only"> code for {project.title}</span>
+                        </a>
+                      )}
                     </div>
-                  </Link>
+                  </div>
                 </li>
               ))}
             </ul>
